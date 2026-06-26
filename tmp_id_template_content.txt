@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class IDCardTemplate extends Model
+{
+    use HasFactory, SoftDeletes;
+
+    protected $table = 'id_card_templates';
+
+    protected $fillable = [
+        'name',
+        'description',
+        'front_image_path',
+        'back_image_path',
+        'front_placeholders',
+        'back_placeholders',
+        'width',
+        'height',
+        'orientation',
+        'is_default',
+        'is_active',
+        'created_by',
+        'updated_by',
+    ];
+
+    protected $casts = [
+        'front_placeholders' => 'array',
+        'back_placeholders' => 'array',
+        'is_default' => 'boolean',
+        'is_active' => 'boolean',
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime',
+        'deleted_at' => 'datetime',
+    ];
+
+    public function getFrontImageUrlAttribute()
+    {
+        if ($this->front_image_path) {
+            return asset('storage/' . $this->front_image_path);
+        }
+        return null;
+    }
+
+    public function getBackImageUrlAttribute()
+    {
+        if ($this->back_image_path) {
+            return asset('storage/' . $this->back_image_path);
+        }
+        return null;
+    }
+
+    public function scopeActive($query)
+    {
+        return $query->where('is_active', true);
+    }
+
+    public function scopeDefault($query)
+    {
+        return $query->where('is_default', true);
+    }
+
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::saving(function ($template) {
+            if ($template->is_default) {
+                static::where('id', '!=', $template->id)
+                    ->where('is_default', true)
+                    ->update(['is_default' => false]);
+            }
+        });
+    }
+}
